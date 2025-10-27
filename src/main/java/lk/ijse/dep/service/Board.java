@@ -7,7 +7,7 @@ public interface Board {
     BoardUI getBoardUI();
     int findNextAvailableSpot(int col);
     boolean isLegalMove(int col);
-    boolean existsLegalMoves();
+    boolean existLegalMoves();
     void updateMove(int col, Piece Move);
     Winner findWinner();
 }
