@@ -4,9 +4,16 @@ import lk.ijse.dep.controller.BoardController;
 
 public class BoardImpl implements Board {
 
-    Piece[][] pieces = new Piece[NUM_OF_COLS][NUM_OF_ROWS];
+    static Piece[][] pieces = new Piece[NUM_OF_COLS][NUM_OF_ROWS];
     private BoardUI boardUI;
 
+     public BoardImpl() {
+        for (int i = 0; i < NUM_OF_COLS; i++) {
+            for (int j = 0; j < NUM_OF_ROWS; j++) {
+                this.pieces[i][j] = Piece.EMPTY;
+            }
+        }
+    }   
     public BoardImpl(BoardUI boardUI) {
         this.boardUI = boardUI;
         for (int i = 0; i < NUM_OF_COLS; i++) {
@@ -67,6 +74,12 @@ public class BoardImpl implements Board {
             // TODO: handle exception
         }
     }
+
+    @Override
+    public void updateMove(int col, int row, Piece move){
+        pieces[col][row] = move;
+    }
+
 
     @Override
     public Winner findWinner() {

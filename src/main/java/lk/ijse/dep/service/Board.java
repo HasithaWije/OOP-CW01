@@ -9,5 +9,6 @@ public interface Board {
     boolean isLegalMove(int col);
     boolean existLegalMoves();
     void updateMove(int col, Piece Move);
+    void updateMove(int col, int row, Piece move);
     Winner findWinner();
 }
