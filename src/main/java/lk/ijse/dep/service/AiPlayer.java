@@ -387,6 +387,17 @@ public class AiPlayer extends Player {
 
     }
 
+    /*explain  
+     * Node class to represent each state in the MCTS tree.
+     * Each node contains:
+     * - gameState: The current state of the game (2D array of Pieces).  
+     * - moveCol: The column where the move was made to reach this state.
+     * - player: The player who made the move to reach this state.
+     * - parent: Reference to the parent node.
+     * - children: List of child nodes.
+     * - visits: Number of times this node has been visited.
+     * - wins: Number of wins from this node.
+     */
     private static class Node {
         Piece[][] gameState;
         int moveCol; // the column where the move was made to reach this state
