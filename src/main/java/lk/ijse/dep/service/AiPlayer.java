@@ -10,6 +10,10 @@ public class AiPlayer extends Player {
     public static final int NUM_OF_ROWS = 5; // user said rows = 5
     private static final double C = Math.sqrt(2); // EXPLORATION_CONSTANT
     private static final int ITERATIONS = 1000;
+    private static final double WIN_REWARD = 1.0;
+    private static final double DRAW_REWARD = 0.5;
+    private static final double LOSS_REWARD = 0.0;
+    private static final Piece AI_PIECE = Piece.GREEN;
 
     public AiPlayer(Board newBoard) {
         super(newBoard);
@@ -19,17 +23,21 @@ public class AiPlayer extends Player {
     public void movePiece(int col) {
         Winner winner;
 
-        Random random = new Random();
+        // Random random = new Random();
 
-        col = random.nextInt(Board.NUM_OF_COLS);
+        // col = random.nextInt(Board.NUM_OF_COLS);
 
-        while (board.isLegalMove(col) == false) {
-            col = random.nextInt(Board.NUM_OF_COLS);
-        }
+        // while (board.isLegalMove(col) == false) {
+        // col = random.nextInt(Board.NUM_OF_COLS);
+        // }
 
-        // Node root = new Node(BoardImpl.pieces, -1, Piece.GREEN, null);
-        // Node bestNode = MctsAlgorithm.MCTS(root, ITERATIONS);
-        // col = bestNode.moveCol;
+        // ensure legal move
+        do {
+            Node root = new Node(board.getPieces(), -1, AI_PIECE, null);
+            Node bestNode = MctsAlgorithm.getBestNode(root);
+            col = bestNode.moveCol;
+            System.out.println(bestNode.wins + " wins out of " + bestNode.visits + " visits for column " + col);
+        } while (!board.isLegalMove(col));
 
         board.updateMove(col, Piece.GREEN);
         board.getBoardUI().update(col, false);
@@ -49,22 +57,32 @@ public class AiPlayer extends Player {
     }
 
     private static class MctsAlgorithm {
+        static Random ran = new Random();
 
         public static Node getBestNode(Node root) {
             if (root == null) {
                 return null;
             }
+            // set root player to HumanPlayer.
+            // because first move is always by HumanPlayer.
+            root.player = switchPlayer(AI_PIECE);
 
             for (int i = 0; i < ITERATIONS; i++) {
 
                 // Step 01: Selection
+                /*
+                 * In the selection phase, the algorithm traverses the tree from the root node,
+                 * choosing child nodes based on the highest UCT (Upper Confidence Bound for
+                 * Trees) value.
+                 * This process continues until it reaches a leaf node or a terminal game state.
+                 */
                 Node currentNode = root;
-                while(!currentNode.isLeaf() && !isTerminal(currentNode.gameState)){
+                while (!currentNode.isLeaf() && !isTerminal(currentNode.gameState)) {
                     Node bestChild = null;
                     double bestChildUCT = Double.NEGATIVE_INFINITY;
-                    for(Node child : currentNode.children){
+                    for (Node child : currentNode.children) {
                         double uctValue = uctValue(child, currentNode.visits);
-                        if(uctValue > bestChildUCT){
+                        if (uctValue > bestChildUCT) {
                             bestChildUCT = uctValue;
                             bestChild = child;
                         }
@@ -73,13 +91,57 @@ public class AiPlayer extends Player {
                 }
 
                 // Step 02: Expansion
-                if(currentNode.isLeaf() && !isTerminal(currentNode.gameState) ){
-                    // expandNode(currentNode);
+                /*
+                 * In the expansion phase, if the selected node is not a terminal state, the
+                 * algorithm generates all possible child nodes (i.e., all legal moves from the
+                 * current game state) and adds them to the tree.
+                 */
+                if (currentNode.isLeaf() && !isTerminal(currentNode.gameState)) {
+                    expandNode(currentNode);
                 }
 
-            }
+                // Step 03: Simulation
+                /*
+                 * In the simulation phase, the algorithm performs a random playout (also known
+                 * as a rollout) from the selected node. It simulates random moves for both
+                 * players until it reaches a terminal state (win, loss, or draw).
+                 */
+                Node nodeToExplore = currentNode;
+                if (!currentNode.isLeaf()) {
+                    nodeToExplore = currentNode.children.get(ran.nextInt(currentNode.children.size()));
+                }
 
-            return null;
+                double playoutResult = simulateRandomPlayout(nodeToExplore);
+
+                // Step 04: Backpropagation
+                /*
+                 * In the backpropagation phase, the algorithm updates the statistics (number of
+                 * visits and wins) for each node along the path from the explored node back to
+                 * the root node based on the result of the simulation.
+                 */
+                backPropagate(nodeToExplore, playoutResult);
+
+            }
+            // return the child with the most win rate
+            Node bestChild = null;
+            double bestWinRate = Double.NEGATIVE_INFINITY;
+            for (Node child : root.children) {
+                // avoid division by zero
+                double winRate = (child.visits == 0)
+                        ? Double.NEGATIVE_INFINITY
+                        : (double) child.wins / child.visits;
+                if (winRate > bestWinRate) {
+                    bestWinRate = winRate;
+                    bestChild = child;
+                }
+            }
+            // fallback if all children have 0 visits
+            if (bestChild == null && !root.children.isEmpty()) {
+                bestChild = root.children.get(0);
+            }
+            System.out.println("Best win rate: " + bestWinRate + " (visits: " + bestChild.visits + ")");
+            return bestChild;
+
         }
 
         // get uct value of each node
@@ -88,8 +150,94 @@ public class AiPlayer extends Player {
                 return Double.POSITIVE_INFINITY;
             }
             double exploitation = node.wins / node.visits;
-            double exploration = C * Math.sqrt(Math.log(parentVisits) / node.visits);
+            // guard log(0)
+            double exploration = C * Math.sqrt(Math.log(Math.max(1, parentVisits)) / node.visits);
             return exploitation + exploration;
+        }
+
+        private static void backPropagate(Node node, double result) {
+            Node temp = node;
+            while (temp != null) {
+                temp.visits++;
+
+                if (temp.player == Piece.GREEN) {
+                    temp.wins += result;
+                } else {
+                    temp.wins += (1 - result);
+                }
+                temp = temp.parent;// move up the tree
+            }
+        }
+
+        private static double simulateRandomPlayout(Node node) {
+            Piece[][] tempState = copyState(node.gameState);
+            Piece currentPlayer = switchPlayer(node.player); // next to move
+
+            // if node is terminal, return immediate reward
+            if (isTerminal(tempState)) {
+                Piece winner = findWinner(tempState);
+                if (winner == AI_PIECE)
+                    return WIN_REWARD;
+                if (winner == Piece.EMPTY)
+                    return DRAW_REWARD;
+                return LOSS_REWARD;
+            }
+
+            // play random moves until terminal
+            while (!isTerminal(tempState)) {
+                List<Integer> moves = getLegalMoves(tempState);
+                int move = moves.get(ran.nextInt(moves.size()));
+                makeMoveInPlace(tempState, currentPlayer, move);
+                currentPlayer = switchPlayer(currentPlayer);
+            }
+            // evaluate terminal state
+            Piece winner = findWinner(tempState);
+            if (winner == AI_PIECE)
+                return WIN_REWARD;
+            if (winner == Piece.EMPTY)
+                return DRAW_REWARD;
+            return LOSS_REWARD;
+        }
+
+        // expand node by adding all possible children
+        private static void expandNode(Node node) {
+            List<Integer> legalMoves = getLegalMoves(node.gameState);
+            for (int col : legalMoves) {
+                // if already expanded for this column, skip
+                boolean exists = false;
+                for (Node ch : node.children) {
+                    if (ch.moveCol == col) {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (exists)
+                    continue;
+
+                Piece[][] newState = copyState(node.gameState);
+                int newMoveCol = col;
+                Piece currentPlayer = switchPlayer(node.player);
+                makeMoveInPlace(newState, currentPlayer, col);
+                Node child = new Node(newState, newMoveCol, currentPlayer, node);
+                node.children.add(child);
+            }
+        }
+
+        private static Piece switchPlayer(Piece player) {
+            if (player == Piece.BLUE)
+                return Piece.GREEN;
+            if (player == Piece.GREEN)
+                return Piece.BLUE;
+            return Piece.EMPTY; // for unmatched, but shouldn't happen
+        }
+
+        // make move in the given column for the player
+        private static void makeMoveInPlace(Piece[][] newState, Piece player, int col) {
+            int availableRow = findNextAvailableSpot(newState, col);
+            if (isLegalMove(newState, col)) {
+                newState[col][availableRow] = player;
+            }
+
         }
 
         public static Piece findWinner(Piece[][] pieces) {
@@ -143,10 +291,10 @@ public class AiPlayer extends Player {
             return null; // not terminal
         }
 
-        private static List<Integer> getLegalMoves(Piece[][] state){
+        private static List<Integer> getLegalMoves(Piece[][] state) {
             ArrayList<Integer> legalMoves = new ArrayList<>();
-            for(int col=0; col<NUM_OF_COLS; col++){
-                if(isLegalMove(state, col)){
+            for (int col = 0; col < NUM_OF_COLS; col++) {
+                if (isLegalMove(state, col)) {
                     legalMoves.add(col);
                 }
             }
@@ -200,9 +348,9 @@ public class AiPlayer extends Player {
 
     }
 
-    private class Node {
+    private static class Node {
         Piece[][] gameState;
-        int moveCol;
+        int moveCol = -1; // the column where the move was made to reach this state
         Piece player;
         Node parent;
         List<Node> children;

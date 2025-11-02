@@ -1,21 +1,15 @@
 package lk.ijse.dep.service;
 
-import lk.ijse.dep.controller.BoardController;
 
 public class BoardImpl implements Board {
 
-    static Piece[][] pieces = new Piece[NUM_OF_COLS][NUM_OF_ROWS];
-    private BoardUI boardUI;
-
-     public BoardImpl() {
-        for (int i = 0; i < NUM_OF_COLS; i++) {
-            for (int j = 0; j < NUM_OF_ROWS; j++) {
-                this.pieces[i][j] = Piece.EMPTY;
-            }
-        }
-    }   
+    private final Piece[][] pieces;
+    private final BoardUI boardUI;
+  
     public BoardImpl(BoardUI boardUI) {
         this.boardUI = boardUI;
+        this.pieces = new Piece[NUM_OF_COLS][NUM_OF_ROWS];
+
         for (int i = 0; i < NUM_OF_COLS; i++) {
             for (int j = 0; j < NUM_OF_ROWS; j++) {
                 this.pieces[i][j] = Piece.EMPTY;
@@ -27,9 +21,9 @@ public class BoardImpl implements Board {
     public BoardUI getBoardUI() {
         return boardUI;
     }
-
-    public void setBoardUI(BoardUI boardUI) {
-        this.boardUI = boardUI;
+    @Override
+    public Piece[][] getPieces() {
+        return pieces;
     }
 
     @Override

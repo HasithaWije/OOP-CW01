@@ -5,6 +5,7 @@ public interface Board {
     int NUM_OF_COLS = 6;
 
     BoardUI getBoardUI();
+    Piece[][] getPieces();
     int findNextAvailableSpot(int col);
     boolean isLegalMove(int col);
     boolean existLegalMoves();
