@@ -9,7 +9,7 @@ public class AiPlayer extends Player {
     public static final int NUM_OF_COLS = 6; // user said columns = 6
     public static final int NUM_OF_ROWS = 5; // user said rows = 5
     private static final double C = Math.sqrt(2); // EXPLORATION_CONSTANT
-    private static final int ITERATIONS = 1000;
+    private static final int ITERATIONS = 10;
     private static final double WIN_REWARD = 1.0;
     private static final double DRAW_REWARD = 0.5;
     private static final double LOSS_REWARD = 0.0;
@@ -23,20 +23,26 @@ public class AiPlayer extends Player {
     public void movePiece(int col) {
         Winner winner;
 
-        // Random random = new Random();
+        /*
+         * Random random = new Random();
+         * col = random.nextInt(Board.NUM_OF_COLS);
+         * while (board.isLegalMove(col) == false) {
+         * col = random.nextInt(Board.NUM_OF_COLS);
+         * }
+         */
 
-        // col = random.nextInt(Board.NUM_OF_COLS);
-
-        // while (board.isLegalMove(col) == false) {
-        // col = random.nextInt(Board.NUM_OF_COLS);
-        // }
+        Node root = new Node(board.getPieces(), -1, AI_PIECE, null);
 
         // ensure legal move
         do {
-            Node root = new Node(board.getPieces(), -1, AI_PIECE, null);
-            Node bestNode = MctsAlgorithm.getBestNode(root);
-            col = bestNode.moveCol;
-            System.out.println(bestNode.wins + " wins out of " + bestNode.visits + " visits for column " + col);
+            try {
+                Node bestNode = MctsAlgorithm.getBestNode(root);
+                col = bestNode.moveCol;
+                System.out.println(bestNode.wins + " wins out of " + bestNode.visits + " visits for column " + col);
+            } catch (Exception e) {
+                // e.printStackTrace();
+            }
+
         } while (!board.isLegalMove(col));
 
         board.updateMove(col, Piece.GREEN);
@@ -44,11 +50,11 @@ public class AiPlayer extends Player {
 
         winner = board.findWinner();
 
-        if (winner.getWinningPiece() != Piece.EMPTY && winner != null) {
+        if (winner.getWinningPiece() != Piece.EMPTY) {
             board.getBoardUI().notifyWinner(winner);
             System.out.println("Notify Winner");
 
-        } else if (!board.existLegalMoves() && winner != null) {
+        } else if (!board.existLegalMoves()) {
             board.getBoardUI().notifyWinner(new Winner(Piece.EMPTY));
             System.out.println("Draw");
 
@@ -59,7 +65,7 @@ public class AiPlayer extends Player {
     private static class MctsAlgorithm {
         static Random ran = new Random();
 
-        public static Node getBestNode(Node root) {
+        public static Node getBestNode(Node root) throws Exception {
             if (root == null) {
                 return null;
             }
@@ -129,7 +135,7 @@ public class AiPlayer extends Player {
                 // avoid division by zero
                 double winRate = (child.visits == 0)
                         ? Double.NEGATIVE_INFINITY
-                        : (double) child.wins / child.visits;
+                        : ((double) child.wins / child.visits);
                 if (winRate > bestWinRate) {
                     bestWinRate = winRate;
                     bestChild = child;
@@ -139,7 +145,8 @@ public class AiPlayer extends Player {
             if (bestChild == null && !root.children.isEmpty()) {
                 bestChild = root.children.get(0);
             }
-            System.out.println("Best win rate: " + bestWinRate + " (visits: " + bestChild.visits + ")");
+            if (bestChild != null)
+                System.out.println("Best win rate: " + bestWinRate + " (visits: " + bestChild.visits + ")");
             return bestChild;
 
         }
@@ -215,10 +222,9 @@ public class AiPlayer extends Player {
                     continue;
 
                 Piece[][] newState = copyState(node.gameState);
-                int newMoveCol = col;
                 Piece currentPlayer = switchPlayer(node.player);
                 makeMoveInPlace(newState, currentPlayer, col);
-                Node child = new Node(newState, newMoveCol, currentPlayer, node);
+                Node child = new Node(newState, col, currentPlayer, node);
                 node.children.add(child);
             }
         }
@@ -250,6 +256,7 @@ public class AiPlayer extends Player {
                         continue;
                     }
 
+                    // check vertical
                     if (row < NUM_OF_ROWS - 3) {
                         if (pieces[col][row] == pieces[col][row + 1] &&
                                 pieces[col][row + 1] == pieces[col][row + 2] &&
@@ -266,6 +273,7 @@ public class AiPlayer extends Player {
                         }
                     }
 
+                    // check horizontal
                     if (col < NUM_OF_COLS - 3) {
                         if (pieces[col][row] == pieces[col + 1][row] &&
                                 pieces[col + 1][row] == pieces[col + 2][row] &&
@@ -281,6 +289,40 @@ public class AiPlayer extends Player {
                             return winningPiece;
                         }
                     }
+
+                    // // check diagonal up right
+                    // if (col < NUM_OF_COLS - 3 && row < NUM_OF_ROWS - 3) {
+                    // if (pieces[col][row] == pieces[col + 1][row + 1] &&
+                    // pieces[col + 1][row + 1] == pieces[col + 2][row + 2] &&
+                    // pieces[col + 2][row + 2] == pieces[col + 3][row + 3]) {
+                    // if (pieces[col][row] == Piece.BLUE) {
+                    // winningPiece = Piece.BLUE;
+                    // System.out.println("player Win!");
+                    // } else {
+                    // winningPiece = Piece.GREEN;
+                    // System.out.println("Ai Win!");
+                    // }
+
+                    // return winningPiece;
+                    // }
+                    // }
+
+                    // // check diagonal down right
+                    // if (col >= 3 && row < NUM_OF_ROWS - 3) {
+                    // if (pieces[col][row] == pieces[col - 1][row + 1] &&
+                    // pieces[col - 1][row + 1] == pieces[col - 2][row + 2] &&
+                    // pieces[col - 2][row + 2] == pieces[col - 3][row + 3]) {
+                    // if (pieces[col][row] == Piece.BLUE) {
+                    // winningPiece = Piece.BLUE;
+                    // System.out.println("player Win!");
+                    // } else {
+                    // winningPiece = Piece.GREEN;
+                    // System.out.println("Ai Win!");
+                    // }
+
+                    // return winningPiece;
+                    // }
+                    // }
                 }
             }
             // draw?
@@ -317,10 +359,7 @@ public class AiPlayer extends Player {
         }
 
         public static boolean isLegalMove(Piece[][] state, int col) {
-            if (findNextAvailableSpot(state, col) == -1) {
-                return false;
-            }
-            return true;
+            return findNextAvailableSpot(state, col) != -1;
         }
 
         public static int findNextAvailableSpot(Piece[][] state, int col) {
@@ -350,7 +389,7 @@ public class AiPlayer extends Player {
 
     private static class Node {
         Piece[][] gameState;
-        int moveCol = -1; // the column where the move was made to reach this state
+        int moveCol; // the column where the move was made to reach this state
         Piece player;
         Node parent;
         List<Node> children;
@@ -362,7 +401,7 @@ public class AiPlayer extends Player {
             this.moveCol = moveCol;
             this.player = player;
             this.parent = parent;
-            this.children = new ArrayList<Node>();
+            this.children = new ArrayList<>();
             this.visits = 0;
             this.wins = 0.0;
         }

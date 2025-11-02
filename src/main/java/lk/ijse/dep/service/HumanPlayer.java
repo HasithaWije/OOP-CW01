@@ -15,11 +15,11 @@ public class HumanPlayer extends Player {
 
             winner = board.findWinner();
 
-            if (winner.getWinningPiece() != Piece.EMPTY && winner != null) {
+            if (winner.getWinningPiece() != Piece.EMPTY) {
                 board.getBoardUI().notifyWinner(winner);
                 System.out.println("Notify Winner");
                 
-            } else if (!board.existLegalMoves() && winner != null) {
+            } else if (!board.existLegalMoves()) {
                 board.getBoardUI().notifyWinner(new Winner(Piece.EMPTY));
                 System.out.println("Draw");
             }
