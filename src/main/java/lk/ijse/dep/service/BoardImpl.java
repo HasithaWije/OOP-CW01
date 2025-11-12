@@ -49,7 +49,7 @@ public class BoardImpl implements Board {
     @Override
     public boolean existLegalMoves() {
         for (int i = 0; i < NUM_OF_COLS; i++) {
-            if (!(findNextAvailableSpot(i) == -1)) {
+            if (isLegalMove(i)) {
                 return true;
             }
         }
