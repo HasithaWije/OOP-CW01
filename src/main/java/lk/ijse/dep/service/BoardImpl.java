@@ -118,40 +118,6 @@ public class BoardImpl implements Board {
                         return new Winner(winningPiece, col, row, col + 3, row);
                     }
                 }
-
-                // // check diagonal up right
-                // if (col < NUM_OF_COLS - 3 && row < NUM_OF_ROWS - 3) {
-                // if (pieces[col][row] == pieces[col + 1][row + 1] &&
-                // pieces[col + 1][row + 1] == pieces[col + 2][row + 2] &&
-                // pieces[col + 2][row + 2] == pieces[col + 3][row + 3]) {
-                // if (pieces[col][row] == Piece.BLUE) {
-                // winningPiece = Piece.BLUE;
-                // System.out.println("player Win!");
-                // } else {
-                // winningPiece = Piece.GREEN;
-                // System.out.println("Ai Win!");
-                // }
-
-                // return new Winner(winningPiece, col, row, col + 3, row + 3);
-                // }
-                // }
-
-                // // check diagonal down right
-                // if (col >= 3 && row < NUM_OF_ROWS - 3) {
-                // if (pieces[col][row] == pieces[col - 1][row + 1] &&
-                // pieces[col - 1][row + 1] == pieces[col - 2][row + 2] &&
-                // pieces[col - 2][row + 2] == pieces[col - 3][row + 3]) {
-                // if (pieces[col][row] == Piece.BLUE) {
-                // winningPiece = Piece.BLUE;
-                // System.out.println("player Win!");
-                // } else {
-                // winningPiece = Piece.GREEN;
-                // System.out.println("Ai Win!");
-                // }
-
-                // return new Winner(winningPiece, col, row, col - 3, row + 3);
-                // }
-                // }
             }
         }
         return new Winner(Piece.EMPTY);

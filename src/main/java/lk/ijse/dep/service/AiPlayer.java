@@ -292,40 +292,6 @@ public class AiPlayer extends Player {
                             return winningPiece;
                         }
                     }
-
-                    // // diagonal up right
-                    // if (col < NUM_OF_COLS - 3 && row < NUM_OF_ROWS - 3) {
-                    // if (pieces[col][row] == pieces[col + 1][row + 1] &&
-                    // pieces[col + 1][row + 1] == pieces[col + 2][row + 2] &&
-                    // pieces[col + 2][row + 2] == pieces[col + 3][row + 3]) {
-                    // if (pieces[col][row] == Piece.BLUE) {
-                    // winningPiece = Piece.BLUE;
-                    // System.out.println("player Win!");
-                    // } else {
-                    // winningPiece = Piece.GREEN;
-                    // System.out.println("Ai Win!");
-                    // }
-
-                    // return winningPiece;
-                    // }
-                    // }
-
-                    // // diagonal down right
-                    // if (col >= 3 && row < NUM_OF_ROWS - 3) {
-                    // if (pieces[col][row] == pieces[col - 1][row + 1] &&
-                    // pieces[col - 1][row + 1] == pieces[col - 2][row + 2] &&
-                    // pieces[col - 2][row + 2] == pieces[col - 3][row + 3]) {
-                    // if (pieces[col][row] == Piece.BLUE) {
-                    // winningPiece = Piece.BLUE;
-                    // System.out.println("player Win!");
-                    // } else {
-                    // winningPiece = Piece.GREEN;
-                    // System.out.println("Ai Win!");
-                    // }
-
-                    // return winningPiece;
-                    // }
-                    // }
                 }
             }
 
